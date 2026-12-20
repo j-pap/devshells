@@ -1,7 +1,7 @@
 {
   description = "GoLang";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =
     {
@@ -10,13 +10,12 @@
       ...
     }:
     let
-      # https://search.nixos.org/packages?channel=25.11&query=go_1_
-      goVer = 25; # 24, 25, 26
+      ## https://search.nixos.org/packages?channel=26.11&query=go_1_
+      goVer = 27; # 26, 27
 
-      supportedSystems = nixpkgs.lib.systems.flakeExposed;
       forEachSystem =
         f:
-        nixpkgs.lib.genAttrs supportedSystems (
+        nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
           system:
           f {
             pkgs = import nixpkgs {
@@ -29,13 +28,12 @@
     in
     {
       devShells = forEachSystem (
-        { pkgs }:
-        {
+        { pkgs }: {
           default = pkgs.mkShell {
-            # Environment variables
+            ## Environment variables
             env = { };
 
-            # Packages for the environment
+            ## Packages for the environment
             packages = builtins.attrValues {
               inherit (pkgs)
                 delve # Debugger
@@ -46,7 +44,7 @@
                 ;
             };
 
-            # Environment activation commands
+            ## Environment activation commands
             shellHook = ''
               go version
             '';
@@ -54,28 +52,20 @@
         }
       );
 
-      /*
-        packages = forEachSystem (
-          { pkgs }:
-          {
-            default =
-              let
-                pname = "";
-                version = "";
-              in
-                pkgs.buildGoModule {
-                  inherit pname;
-                  inherit version;
-                  src = { };
-                  vendorHash = pkgs.lib.fakeHash;
-
-                  nativeBuildInputs = [ ];
-
-                  buildInputs = [ ];
-                };
-          }
-        );
-      */
+      # packages = forEachSystem (
+      #   { pkgs }: {
+      #     default = pkgs.buildGoModule {
+      #       pname = "";
+      #       version = "";
+      #       src = { };
+      #       vendorHash = pkgs.lib.fakeHash;
+      #
+      #       nativeBuildInputs = [ ];
+      #
+      #       buildInputs = [ ];
+      #     };
+      #   }
+      # );
 
       overlays.default =
         final: prev:

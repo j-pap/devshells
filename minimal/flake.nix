@@ -1,7 +1,7 @@
 {
   description = "";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =
     {
@@ -10,10 +10,9 @@
       ...
     }:
     let
-      supportedSystems = nixpkgs.lib.systems.flakeExposed;
       forEachSystem =
         f:
-        nixpkgs.lib.genAttrs supportedSystems (
+        nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
           system:
           f {
             pkgs = import nixpkgs {
@@ -23,18 +22,17 @@
             };
           }
         );
-      #lastModifiedDate = self.lastModifiedDate or self.lastModified or "19700101";
-      #version = "0-unstable-" + builtins.substring 0 8 lastModifiedDate;
+      # lastModifiedDate = self.lastModifiedDate or self.lastModified or "19700101";
+      # version = "0-unstable-" + builtins.substring 0 8 lastModifiedDate;
     in
     {
       devShells = forEachSystem (
-        { pkgs }:
-        {
+        { pkgs }: {
           default = pkgs.mkShellNoCC {
-            # Environment variables
+            ## Environment variables
             env = { };
 
-            # Packages for the environment
+            ## Packages for the environment
             packages = builtins.attrValues {
               inherit (pkgs)
                 cowsay
@@ -43,7 +41,7 @@
                 ;
             };
 
-            # Environment activation commands
+            ## Environment activation commands
             shellHook = ''
               hello | cowsay | lolcat
             '';

@@ -1,7 +1,7 @@
 {
   description = "NodeJS";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
   outputs =
     {
@@ -10,13 +10,12 @@
       ...
     }:
     let
-      # https://search.nixos.org/packages?channel=25.11&query=nodejs_
-      nodeVer = 22; # 20, 22, 24
+      ## https://search.nixos.org/packages?channel=26.11&query=nodejs_
+      nodeVer = 24; # 22, 24, 26, 27
 
-      supportedSystems = nixpkgs.lib.systems.flakeExposed;
       forEachSystem =
         f:
-        nixpkgs.lib.genAttrs supportedSystems (
+        nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
           system:
           f {
             pkgs = import nixpkgs {
@@ -29,20 +28,19 @@
     in
     {
       devShells = forEachSystem (
-        { pkgs }:
-        {
+        { pkgs }: {
           default = pkgs.mkShellNoCC {
-            # Environment variables
+            ## Environment variables
             env = { };
 
-            # Packages for the environment
+            ## Packages for the environment
             packages = builtins.attrValues {
               inherit (pkgs)
                 nodejs # Language binary
                 ;
             };
 
-            # Environment activation commands
+            ## Environment activation commands
             shellHook = ''
               node --version
             '';
