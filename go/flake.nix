@@ -1,5 +1,5 @@
 {
-  description = "GoLang";
+  description = "GoLang development environment";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -11,24 +11,19 @@
     }:
     let
       ## https://search.nixos.org/packages?channel=26.11&query=go_1_
-      goVer = 27; # 26, 27
+      goVer = 27; # 26, (27)
 
-      forEachSystem =
-        f:
-        nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
-          system:
-          f {
-            pkgs = import nixpkgs {
-              inherit system;
-              config = { };
-              overlays = [ self.overlays.default ];
-            };
-          }
-        );
+      forAllSystems = nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
+        system: nixpkgs.legacyPackages.${system}
+      );
     in
     {
-      devShells = forEachSystem (
-        { pkgs }: {
+      devShells = builtins.mapAttrs (
+        system: pkgs':
+        let
+          pkgs = pkgs'.extend self.overlays.default;
+        in
+        {
           default = pkgs.mkShell {
             ## Environment variables
             env = { };
@@ -50,10 +45,14 @@
             '';
           };
         }
-      );
+      ) forAllSystems;
 
-      # packages = forEachSystem (
-      #   { pkgs }: {
+      # packages = builtins.mapAttrs (
+      #   system: pkgs':
+      #   let
+      #     pkgs = pkgs'.extend self.overlays.default;
+      #   in
+      #   {
       #     default = pkgs.buildGoModule {
       #       pname = "";
       #       version = "";
@@ -65,7 +64,7 @@
       #       buildInputs = [ ];
       #     };
       #   }
-      # );
+      # ) forAllSystems;
 
       overlays.default =
         final: prev:

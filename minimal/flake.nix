@@ -1,5 +1,5 @@
 {
-  description = "";
+  description = "Minimal shell environment";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -10,24 +10,19 @@
       ...
     }:
     let
-      forEachSystem =
-        f:
-        nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
-          system:
-          f {
-            pkgs = import nixpkgs {
-              inherit system;
-              config = { };
-              overlays = [ self.overlays.default ];
-            };
-          }
-        );
+      forAllSystems = nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
+        system: nixpkgs.legacyPackages.${system}
+      );
       # lastModifiedDate = self.lastModifiedDate or self.lastModified or "19700101";
       # version = "0-unstable-" + builtins.substring 0 8 lastModifiedDate;
     in
     {
-      devShells = forEachSystem (
-        { pkgs }: {
+      devShells = builtins.mapAttrs (
+        system: pkgs':
+        let
+          pkgs = pkgs'.extend self.overlays.default;
+        in
+        {
           default = pkgs.mkShellNoCC {
             ## Environment variables
             env = { };
@@ -47,7 +42,7 @@
             '';
           };
         }
-      );
+      ) forAllSystems;
 
       overlays.default = final: prev: { };
     };

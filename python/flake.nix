@@ -1,5 +1,5 @@
 {
-  description = "Python";
+  description = "Python development environment";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -11,24 +11,19 @@
     }:
     let
       ## https://search.nixos.org/packages?channel=26.11&query=python3
-      pythonVer = "3.14"; # 3.11, 3.12, 3.13, 3.14, 3.15, 3.16
+      pythonVer = "3.14"; # 3.11, 3.12, 3.13, (3.14), 3.15, 3.16
 
-      forEachSystem =
-        f:
-        nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
-          system:
-          f {
-            pkgs = import nixpkgs {
-              inherit system;
-              config = { };
-              overlays = [ self.overlays.default ];
-            };
-          }
-        );
+      forAllSystems = nixpkgs.lib.genAttrs (nixpkgs.lib.systems.flakeExposed) (
+        system: nixpkgs.legacyPackages.${system}
+      );
     in
     {
-      devShells = forEachSystem (
-        { pkgs }: {
+      devShells = builtins.mapAttrs (
+        system: pkgs':
+        let
+          pkgs = pkgs'.extend self.overlays.default;
+        in
+        {
           default = pkgs.mkShellNoCC {
             ## Environment variables
             env = { };
@@ -71,7 +66,7 @@
             '';
           };
         }
-      );
+      ) forAllSystems;
 
       overlays.default =
         final: prev:
